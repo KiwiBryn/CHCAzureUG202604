@@ -1,0 +1,6 @@
+@DIYCache_HostAddress = http://localhost:5182
+
+GET {{DIYCache_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

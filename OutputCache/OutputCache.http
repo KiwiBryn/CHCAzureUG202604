@@ -1,0 +1,6 @@
+@OutputCache_HostAddress = http://localhost:5263
+
+GET {{OutputCache_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

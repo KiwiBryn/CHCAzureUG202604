@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="../DapperExtensions/DapperExtensions.csproj" />
+  <Project Path="DIYCache/DIYCache.csproj" />
+  <Project Path="FusionCache/FusionCache.csproj" />
+  <Project Path="HTTPHead/HTTPHead.csproj" Id="f33efca4-2675-4964-9add-aa21de36bd8c" />
+  <Project Path="HybridCache/HybridCache.csproj" />
+  <Project Path="HybridCacheSerialization/HybridCacheSerialization.csproj" Id="b435698c-e0d9-46ff-afcf-03df2ea5d41a" />
+  <Project Path="OutputCache/OutputCache.csproj" />
+  <Project Path="RedisCache/RedisCache.csproj" />
+  <Project Path="ResponseCache/ResponseCache.csproj" />
+</Solution>

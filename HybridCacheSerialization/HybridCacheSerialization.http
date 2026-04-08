@@ -1,0 +1,6 @@
+@HybridCacheSerialization_HostAddress = http://localhost:5283
+
+GET {{HybridCacheSerialization_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
