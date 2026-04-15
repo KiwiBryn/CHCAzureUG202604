@@ -2,7 +2,6 @@
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
-using Azure;
 using Microsoft.AspNetCore.ResponseCaching;
 
 Console.WriteLine("Response Cache");
@@ -26,7 +25,7 @@ if (app.Environment.IsDevelopment())
    app.MapOpenApi();
 }
 
-app.MapGet(pattern: "/Neighborhood", async (HttpResponse response, IDapperContext dapperContext) =>
+app.MapGet(pattern: "/Neighborhoods/", async (HttpResponse response, IDapperContext dapperContext) =>
 {
    response.GetTypedHeaders().CacheControl =
        new CacheControlHeaderValue
@@ -41,7 +40,7 @@ app.MapGet(pattern: "/Neighborhood", async (HttpResponse response, IDapperContex
 }).WithName("Neighborhoods");
 
 
-app.MapGet("/NeighborhoodVaryByHeader",
+app.MapGet("/Neighborhoods/VaryByHeader/",
     async (HttpResponse response, IDapperContext dapperContext) =>
     {
        response.GetTypedHeaders().CacheControl =
@@ -60,11 +59,11 @@ app.MapGet("/NeighborhoodVaryByHeader",
     }).WithName("NeighborhoodsVaryByHeader");
 
 
-app.MapGet("/NeighborhoodVaryByQuery/",
+app.MapGet("/Neighborhoods/VaryByQuery/",
     async (HttpContext httpContext, HttpResponse response, string name, IDapperContext dapperContext) =>
     {
        var cachingFeature = httpContext.Features.Get<IResponseCachingFeature>();
-       if (cachingFeature != null)
+       if (cachingFeature is not null)
        {
           cachingFeature.VaryByQueryKeys = ["name"];
        }
