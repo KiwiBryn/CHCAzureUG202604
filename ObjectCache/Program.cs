@@ -1,16 +1,15 @@
-// Copyright (c) March 2026, devMobile Software
+// Copyright (c) April 2026, devMobile Software
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
 using Microsoft.Extensions.Caching.Memory;
 
 TimeSpan CacheRecordTimeout = TimeSpan.FromMinutes(5);
+TimeSpan DatabaseMissTimeout = TimeSpan.FromMinutes(1);
 
 Console.WriteLine("Object Cache");
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<IDapperContext, DapperContext>();
 
@@ -32,9 +31,10 @@ app.MapGet(pattern: "Neighborhood/{name}", async (string name, IDapperContext da
    {
       using (var connection = dapperContext.ConnectionReadCreate())
       {
-         var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
+         var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
          if (neighborhood == default)
          {
+            entry.AbsoluteExpirationRelativeToNow = DatabaseMissTimeout;
             return null;
          }
          entry.AbsoluteExpirationRelativeToNow = CacheRecordTimeout;
@@ -66,4 +66,5 @@ internal record NeighborhoodDto
    public Guid Uid { get; init; } = Guid.Empty;
    public string Url { get; init; } = string.Empty;
    public string Name { get; init; } = string.Empty;
+   public float AreaInSquareKilometers { get; init; }
 }

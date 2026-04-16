@@ -1,6 +1,6 @@
 @ObjectCache_HostAddress = http://localhost:5169
 
-GET {{ObjectCache_HostAddress}}/weatherforecast/
+GET {{ObjectCache_HostAddress}}/Neighborhood
 Accept: application/json
 
 ###
