@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>ccf31a0a-966e-4aa5-98ef-c74f7b99e3f0</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.6" />
+    <PackageReference Include="System.Runtime.Caching" Version="10.0.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DapperExtensions\DapperExtensions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="devMobile.Azure.DapperTransient" />
+    <Using Include="devMobile.Dapper" />
+    <Using Include="System.Data" />
+  </ItemGroup>
+
+</Project>
