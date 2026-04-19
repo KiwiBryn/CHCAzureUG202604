@@ -8,6 +8,7 @@
   <Project Path="HTTPHead/HTTPHead.csproj" Id="f33efca4-2675-4964-9add-aa21de36bd8c" />
   <Project Path="HybridCache/HybridCache.csproj" />
   <Project Path="HybridCacheSerialization/HybridCacheSerialization.csproj" Id="b435698c-e0d9-46ff-afcf-03df2ea5d41a" />
+  <Project Path="ObjectCache/ObjectCache.csproj" Id="d19bafbc-2c8c-4390-a2c0-4bf1fc33da0a" />
   <Project Path="OutputCache/OutputCache.csproj" />
   <Project Path="RedisCache/RedisCache.csproj" />
   <Project Path="ResponseCache/ResponseCache.csproj" />
