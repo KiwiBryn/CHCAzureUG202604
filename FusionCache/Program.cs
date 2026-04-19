@@ -21,7 +21,7 @@ string redisConnectionString = builder.Configuration.GetConnectionString("Redis"
 builder.Services.AddFusionCache()
     .WithDistributedCache(new RedisCache(new RedisCacheOptions { Configuration = redisConnectionString }))
     .WithBackplane(new RedisBackplane(new RedisBackplaneOptions { Configuration = redisConnectionString }))
-    .WithSerializer(new FusionCacheSystemTextJsonSerializer())
+   .WithSerializer(new FusionCacheSystemTextJsonSerializer())
     .WithOptions(options =>
     {
        options.DefaultEntryOptions = new FusionCacheEntryOptions
@@ -44,7 +44,7 @@ if (app.Environment.IsDevelopment())
    app.MapOpenApi();
 }
 
-app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IFusionCache fusionCache, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/", async (IDapperContext dapperContext, IFusionCache fusionCache, CancellationToken ct) =>
 {
    string[] tags = ["NeighborhoodList"];
 
@@ -59,7 +59,7 @@ app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IFusio
 }).WithName("NeighborhoodList");
 
 
-app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext dapperContext, IFusionCache fusionCache, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, IFusionCache fusionCache, CancellationToken ct) =>
 {
    var neighborhood = await fusionCache.GetOrSetAsync<NeighborhoodDto?>($"Neighborhood-{name.ToLowerInvariant()}",
       async (ctx, token) =>
@@ -88,13 +88,13 @@ app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext d
 }).WithName("NeighborhoodLookup");
 
 
-app.MapPut("/Neighborhood/{name}", async (string name, IDapperContext dapperContext, IFusionCache fusionCache, CancellationToken ct) =>
+app.MapPut(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, IFusionCache fusionCache, CancellationToken ct) =>
 {
    using (var connection = dapperContext.ConnectionWriteCreate())
    {
       int count = await connection.ExecuteWithRetryAsync(sql:
          "UPDATE [Neighborhood] SET AreaInSquareKilometers = AreaInSquareKilometers + 0.1 " +
-         "WHERE name = @Name", param: new { name}, commandType: CommandType.Text);
+         "WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
       if (count != 1)
       {
          return Results.NotFound();
@@ -108,7 +108,7 @@ app.MapPut("/Neighborhood/{name}", async (string name, IDapperContext dapperCont
 }).WithName("NeighborhoodUpdate");
 
 
-app.MapDelete("/Neighborhood", async (IFusionCache fusionCache, CancellationToken ct) =>
+app.MapDelete(pattern: "/Neighborhoods/", async (IFusionCache fusionCache, CancellationToken ct) =>
 {
    await fusionCache.RemoveByTagAsync("NeighborhoodList", token: ct);
 
@@ -116,7 +116,7 @@ app.MapDelete("/Neighborhood", async (IFusionCache fusionCache, CancellationToke
 }).WithName("NeighborhoodsRemove");
 
 
-app.MapDelete("/Neighborhood/{name}", async (string name, IFusionCache fusionCache, CancellationToken ct) =>
+app.MapDelete(pattern: "/Neighborhoods/{name}", async (string name, IFusionCache fusionCache, CancellationToken ct) =>
 {
    await fusionCache.RemoveAsync("Neighborhoods", token: ct);
 
@@ -126,7 +126,7 @@ app.MapDelete("/Neighborhood/{name}", async (string name, IFusionCache fusionCac
 }).WithName("NeighborhoodRemoveName");
 
 
-app.MapDelete("/Neighborhood/{id:guid}", async (Guid id, IFusionCache fusionCache, CancellationToken ct) =>
+app.MapDelete(pattern: "/Neighborhoods/{id:guid}", async (Guid id, IFusionCache fusionCache, CancellationToken ct) =>
 {
    await fusionCache.RemoveByTagAsync($"Neighborhood-uid-{id}", token: ct);
 

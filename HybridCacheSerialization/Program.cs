@@ -4,8 +4,6 @@
 //
 using MessagePack;
 
-using Microsoft.Extensions.Caching.Hybrid;
-
 Console.WriteLine("Hybrid Cache Serialisation");
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,19 +33,21 @@ var app = builder.Build();
 
 app.UseHttpsRedirection();
 
-app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/", async (IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
 {
+   List<string> tags = ["Neighborhoods"];
+
    return Results.Ok(await hybridCache.GetOrCreateAsync("Neighborhoods", async entry =>
    {
       using (var connection = dapperContext.ConnectionReadCreate())
       {
          return await connection.QueryWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", commandType: CommandType.Text);
       }
-   }, cancellationToken: ct));
+   }, tags:tags, cancellationToken: ct));
 }).WithName("NeighborhoodList");
 
 
-app.MapGet(pattern: "Neighborhood/{name}", async (string name, IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
 {
    List<string> tags = [$"Neighborhood-{name.ToLowerInvariant()}"];
 
@@ -67,9 +67,9 @@ app.MapGet(pattern: "Neighborhood/{name}", async (string name, IDapperContext da
 }).WithName("NeighborhoodNameLookup");
 
 
-app.MapDelete("/Neighborhood/{name}", async (string name, HybridCache hybridCache, CancellationToken ct) =>
+app.MapDelete("/Neighborhoods/{name}", async (string name, HybridCache hybridCache, CancellationToken ct) =>
 {
-   await hybridCache.RemoveByTagAsync($"Neighborhood-{name.ToLowerInvariant()}", ct);
+   await hybridCache.RemoveByTagAsync([$"Neighborhood-{name.ToLowerInvariant()}", "Neighborhoods"], ct);
 
    return Results.NoContent();
 }).WithName("NeighborhoodNameRemove");

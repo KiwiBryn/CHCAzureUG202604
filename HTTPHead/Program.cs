@@ -6,6 +6,8 @@ Console.WriteLine("HTTP GET HEAD Cache");
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddProblemDetails();
+
 builder.Services.AddOpenApi();              
 
 builder.Services.AddSingleton<IDapperContext, DapperContext>();
@@ -16,10 +18,12 @@ app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
+   app.UseDeveloperExceptionPage();
    app.MapOpenApi();
 }
 
-app.MapGet(pattern: "Neighborhood", async ([FromServices] IDapperContext dapperContext) =>
+
+app.MapGet(pattern: "/Neighborhoods/", static async (HttpResponse response, IDapperContext dapperContext) =>
 {
    using (var connection = dapperContext.ConnectionReadCreate())
    {
@@ -28,12 +32,40 @@ app.MapGet(pattern: "Neighborhood", async ([FromServices] IDapperContext dapperC
          "FROM [Neighborhood]",
          commandType: CommandType.Text);
 
+      if (neighborhoods.Any())
+      {
+         var dbVersion = await connection.ExecuteScalarWithRetryAsync<byte[]>(sql:
+            "SELECT MAX(Version) FROM [Neighborhood]",
+            commandType: CommandType.Text);
+
+         response.Headers.ETag = Convert.ToBase64String(dbVersion);
+      }
+
       return Results.Ok(neighborhoods);
    }
 }).WithName("Neighborhoods");
 
+app.MapMethods("/Neighborhoods/", [HttpMethods.Head], static async ([FromHeader(Name = "ETag")] string? eTag, IDapperContext dapperContext) =>
+{
+   byte[] eTagVersion = new byte[8];
+   byte[] dbVersion;
 
-app.MapGet(pattern: "Neighborhood/{name}", async (string name, [FromServices] IDapperContext dapperContext) =>
+   if ((eTag is null) || (!Convert.TryFromBase64String(eTag, eTagVersion, out _)))
+   {
+      return Results.BadRequest("eTag invalid format");
+   }
+
+   using (var connection = dapperContext.ConnectionReadCreate())
+   {
+      dbVersion = await connection.ExecuteScalarWithRetryAsync<byte[]>(sql:
+         "SELECT MAX(Version) FROM [Neighborhood]",
+         commandType: CommandType.Text);
+   }
+   return eTagVersion.SequenceEqual(dbVersion) ? Results.StatusCode(StatusCodes.Status304NotModified) : Results.Ok();
+}).WithName("NeighborhoodsHead");
+
+
+app.MapGet(pattern: "/Neighborhoods/{name}", static async (HttpResponse response, string name, IDapperContext dapperContext) =>
 {
    using (var connection = dapperContext.ConnectionReadCreate())
    {
@@ -41,22 +73,23 @@ app.MapGet(pattern: "Neighborhood/{name}", async (string name, [FromServices] ID
          "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers " +
          "FROM [Neighborhood] " +
          "WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
-      if (neighborhood == default)
+      if (neighborhood is null)
       {
          return Results.NotFound();
       }
+
+      response.Headers.ETag = Convert.ToBase64String(neighborhood.Version);
 
       return Results.Ok(neighborhood);
    }
 }).WithName("NeighborhoodNameLookup");
 
-
-app.MapMethods("Neighborhood/{name}", [HttpMethods.Head], async (string name, [FromHeader(Name = "ETag")] string eTag, [FromServices] IDapperContext dapperContext) =>
+app.MapMethods("/Neighborhoods/{name}", [HttpMethods.Head], static async (string name, [FromHeader(Name = "ETag")] string? eTag, IDapperContext dapperContext) =>
 {
    byte[] eTagVersion = new byte[8];
    byte[] dbVersion;
 
-   if (!Convert.TryFromBase64String(eTag, eTagVersion, out _))
+   if ((eTag is null) || (!Convert.TryFromBase64String(eTag, eTagVersion, out _)))
    {
       return Results.BadRequest("eTag invalid format");
    }
@@ -68,20 +101,15 @@ app.MapMethods("Neighborhood/{name}", [HttpMethods.Head], async (string name, [F
          "WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
    }
 
-   if (eTagVersion.SequenceEqual(dbVersion))
-   {
-      return Results.StatusCode(StatusCodes.Status304NotModified);
-   }
-
-   return Results.Ok();
+   return eTagVersion.SequenceEqual(dbVersion)? Results.StatusCode(StatusCodes.Status304NotModified) : Results.Ok();
 }).WithName("NeighborhoodNameHead");
 
 
-app.MapPut("Neighborhood/{name}", async (string name, [FromHeader(Name = "ETag")] string eTag, [FromBody]NeighborHoodAreaUpdateDto neighborHoodArea, [FromServices] IDapperContext dapperContext) =>
+app.MapPut("/Neighborhoods/{name}", static async (string name, [FromHeader(Name = "ETag")] string? eTag, [FromBody]NeighborHoodAreaUpdateDto neighborHoodArea, IDapperContext dapperContext) =>
 {
    byte[] eTagVersion = new byte[8];
 
-   if (!Convert.TryFromBase64String(eTag, eTagVersion, out _))
+   if ((eTag is null) || (!Convert.TryFromBase64String(eTag, eTagVersion, out _)))
    {
       return Results.BadRequest("eTag invalid format");
    }
@@ -91,16 +119,26 @@ app.MapPut("Neighborhood/{name}", async (string name, [FromHeader(Name = "ETag")
       int count = await connection.ExecuteWithRetryAsync(sql:
          "UPDATE [Neighborhood] " +
          "SET AreaInSquareKilometers = @AreaInSquareKilometers " +
-         "WHERE name = @Name AND Version = @eTagVersion", 
-         param: new { name, eTagVersion, neighborHoodArea.AreaInSquareKilometers}, commandType: CommandType.Text);
-      if ( count != 1)
-      {    
-         return Results.Conflict("Version mismatch");
-      }
-   }
+         "WHERE name = @Name AND Version = @eTagVersion",
+         param: new { name, eTagVersion, neighborHoodArea.AreaInSquareKilometers }, commandType: CommandType.Text);
 
-   return Results.NoContent();
+      return (count != 1) ? Results.Conflict("Version mismatch") : Results.NoContent();
+   }
 }).WithName("NeighborhoodUpdate");
+
+
+/*
+{
+"AreaInSquareKilometers":12345
+}
+{
+"AreaInSquareKilometers":23456
+}
+{
+"AreaInSquareKilometers":34567
+}
+*/
+
 
 
 app.Run();
@@ -108,7 +146,8 @@ app.Run();
 
 internal record NeighborhoodDto
 {
-   public ulong Id { get; init; }
+   public long Id { get; init; }
+   [JsonIgnore]
    public byte[] Version { get; init; } = [];
    public Guid Uid { get; init; } = Guid.Empty;
    public string Url { get; init; } = string.Empty;
@@ -117,7 +156,7 @@ internal record NeighborhoodDto
 }
 
 
-public class NeighborHoodAreaUpdateDto
+internal class NeighborHoodAreaUpdateDto
 {
    public float AreaInSquareKilometers { get; set; }
 }

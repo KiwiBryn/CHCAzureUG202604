@@ -21,6 +21,7 @@
   <ItemGroup>
     <Using Include="devMobile.Azure.DapperTransient" />
     <Using Include="devMobile.Dapper" />
+    <Using Include="Microsoft.Extensions.Caching.Hybrid" />
     <Using Include="System.Buffers" />
     <Using Include="System.Data" />
   </ItemGroup>

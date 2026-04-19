@@ -28,7 +28,7 @@ if (app.Environment.IsDevelopment())
 }
 
 
-app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/", async (IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
 {
    string key = "Neighborhoods";
 
@@ -40,16 +40,14 @@ app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IConne
 
    if (cached.HasValue)
    {
-      List<NeighborhoodDto>? result = JsonSerializer.Deserialize(cached.ToString()!, NeighborhoodJsonContext.Default.ListNeighborhoodDto);
-
-      return Results.Ok(result);
+      return Results.Ok(JsonSerializer.Deserialize<List<NeighborhoodDto>>(cached.ToString()!, NeighborhoodJsonContext.Default.ListNeighborhoodDto));
    }
 
    List<NeighborhoodDto> neighborHoods;
 
    using (var dbConnection = dapperContext.ConnectionReadCreate())
    {
-      neighborHoods = [.. (await dbConnection.QueryWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", commandType: CommandType.Text))];
+      neighborHoods = [.. await dbConnection.QueryWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", commandType: CommandType.Text)];
    }
 
    await cache.StringSetAsync(key, JsonSerializer.Serialize(neighborHoods, NeighborhoodJsonContext.Default.ListNeighborhoodDto), TTLDefault);
@@ -58,7 +56,7 @@ app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IConne
 }).WithName("NeighborhoodList");
 
 
-app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
 {
    // cache key is lowercased
    string key = $"Neighborhood-{name.ToLowerInvariant()}";
@@ -91,7 +89,7 @@ app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext d
 }).WithName("NeighborhoodNameLookup");
 
 
-app.MapDelete("/Neighborhood", async (IConnectionMultiplexer redisConnection) =>
+app.MapDelete("/Neighborhoods/", async (IConnectionMultiplexer redisConnection) =>
 {
    var cache = redisConnection.GetDatabase();
 
@@ -101,7 +99,7 @@ app.MapDelete("/Neighborhood", async (IConnectionMultiplexer redisConnection) =>
 }).WithName("Neighborhoods");
 
 
-app.MapDelete("/Neighborhood/{name}", async (string name, IConnectionMultiplexer redisConnection) =>
+app.MapDelete("/Neighborhoods/{name}", async (string name, IConnectionMultiplexer redisConnection) =>
 {
    var cache = redisConnection.GetDatabase();
 

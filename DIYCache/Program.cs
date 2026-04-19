@@ -2,9 +2,9 @@
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
-TimeSpan CacheRecordTimeout = TimeSpan.FromMinutes(5);
-
 Console.WriteLine("DIY Cache");
+
+TimeSpan CacheEntryInvalidationTimeout = TimeSpan.FromMinutes(5);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,7 +28,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 
-app.MapGet(pattern: "Neighborhood/{name}", async (string name, IDapperContext dapperContext, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache) =>
 {
    if (cache.TryGetValue(name.ToLowerInvariant(), out var cacheItem) && cacheItem.ExpiresAt > DateTimeOffset.UtcNow)
    {
@@ -37,13 +37,13 @@ app.MapGet(pattern: "Neighborhood/{name}", async (string name, IDapperContext da
 
    using (var connection = dapperContext.ConnectionReadCreate())
    {
-      var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
-      if (neighborhood == default)
+      var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
+      if (neighborhood is null)
       {
          return Results.NotFound();
       }
 
-      var item = new CacheItem<NeighborhoodDto>(neighborhood, DateTimeOffset.UtcNow.Add(CacheRecordTimeout));
+      var item = new CacheItem<NeighborhoodDto>(neighborhood, DateTimeOffset.UtcNow.Add(CacheEntryInvalidationTimeout));
 
       cache.AddOrUpdate(name.ToLowerInvariant(), item, (_, _) => item);
 
@@ -52,7 +52,7 @@ app.MapGet(pattern: "Neighborhood/{name}", async (string name, IDapperContext da
 }).WithName("NeighborhoodLookup");
 
 
-app.MapDelete("/Neighborhood/{name}", (string name, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache) =>
+app.MapDelete("/Neighborhoods/{name}", (string name, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache) =>
 {
    cache.TryRemove(name.ToLowerInvariant(), out _);
 
@@ -76,4 +76,5 @@ internal record NeighborhoodDto
    public Guid Uid { get; init; } = Guid.Empty;
    public string Url { get; init; } = string.Empty;
    public string Name { get; init; } = string.Empty;
+   public float AreaInSquareKilometers { get; init; }
 }

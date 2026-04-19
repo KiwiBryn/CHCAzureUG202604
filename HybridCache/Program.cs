@@ -2,8 +2,6 @@
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
-using Microsoft.Extensions.Caching.Hybrid;
-
 Console.WriteLine("Hybrid Cache");
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,24 +33,26 @@ var app = builder.Build();
 
 app.UseHttpsRedirection();
 
-if (app.Environment.IsDevelopment()) 
+if (app.Environment.IsDevelopment())
 {
+   app.UseDeveloperExceptionPage();
    app.MapOpenApi();
 }
 
-app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
+
+app.MapGet(pattern: "/Neighborhoods/", async (IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
 {
    return Results.Ok(await hybridCache.GetOrCreateAsync<List<NeighborhoodDto>>("Neighborhoods", async entry =>
    {
       using (var connection = dapperContext.ConnectionReadCreate())
       {
-         return [.. await connection.QueryWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", commandType: CommandType.Text)];
+         return [.. await connection.QueryWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood]", commandType: CommandType.Text)];
       }
    }, tags:["Neighborhoods"], cancellationToken:ct));
 }).WithName("NeighborhoodList");
 
 
-app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, HybridCache hybridCache, CancellationToken ct) =>
 {
    List<string> tags = [$"Neighborhood-{name.ToLowerInvariant()}"];
 
@@ -60,7 +60,7 @@ app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext d
    {
       using (var connection = dapperContext.ConnectionReadCreate())
       {
-         return await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
+         return await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
       }
    }, tags:tags, cancellationToken:ct);
 
@@ -72,7 +72,7 @@ app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext d
 }).WithName("NeighborhoodNameLookup");
 
 
-app.MapDelete("/Neighborhood/{name}", async (string name, HybridCache hybridCache, CancellationToken ct) =>
+app.MapDelete("/Neighborhoods/{name}", async (string name, HybridCache hybridCache, CancellationToken ct) =>
 {
    await hybridCache.RemoveByTagAsync(["Neighborhoods", $"Neighborhood-{name.ToLowerInvariant()}"], cancellationToken: ct);
 
@@ -92,5 +92,5 @@ internal record NeighborhoodDto
    public Guid Uid { get; init; } = Guid.Empty;
    public string Url { get; init; } = string.Empty;
    public string Name { get; init; } = string.Empty;
-
+   public float AreaInSquareKilometers { get; init; }
 }
