@@ -10,8 +10,6 @@ Console.WriteLine("Redis Cache");
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
-
 builder.Services.AddSingleton<IDapperContext, DapperContext>();
 
 string? redisConnectionString = builder.Configuration.GetConnectionString("Redis") ?? throw new InvalidOperationException("Connection string 'Redis' is not configured.");
@@ -24,11 +22,11 @@ app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
-   app.MapOpenApi();
+   app.UseDeveloperExceptionPage();
 }
 
 
-app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods", async (IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
 {
    string key = "Neighborhoods";
 
@@ -58,7 +56,7 @@ app.MapGet(pattern: "/Neighborhood", async (IDapperContext dapperContext, IConne
 }).WithName("NeighborhoodList");
 
 
-app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, IConnectionMultiplexer redisConnection, CancellationToken ct) =>
 {
    // cache key is lowercased
    string key = $"Neighborhood-{name.ToLowerInvariant()}";
@@ -91,7 +89,7 @@ app.MapGet(pattern: "/Neighborhood/{name}", async (string name, IDapperContext d
 }).WithName("NeighborhoodNameLookup");
 
 
-app.MapDelete("/Neighborhood", async (IConnectionMultiplexer redisConnection) =>
+app.MapDelete("/Neighborhoods", async (IConnectionMultiplexer redisConnection) =>
 {
    var cache = redisConnection.GetDatabase();
 
@@ -101,7 +99,7 @@ app.MapDelete("/Neighborhood", async (IConnectionMultiplexer redisConnection) =>
 }).WithName("Neighborhoods");
 
 
-app.MapDelete("/Neighborhood/{name}", async (string name, IConnectionMultiplexer redisConnection) =>
+app.MapDelete("/Neighborhoods/{name}", async (string name, IConnectionMultiplexer redisConnection) =>
 {
    var cache = redisConnection.GetDatabase();
 
