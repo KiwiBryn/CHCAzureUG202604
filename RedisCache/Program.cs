@@ -10,8 +10,6 @@ Console.WriteLine("Redis Cache");
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
-
 builder.Services.AddSingleton<IDapperContext, DapperContext>();
 
 string? redisConnectionString = builder.Configuration.GetConnectionString("Redis") ?? throw new InvalidOperationException("Connection string 'Redis' is not configured.");
@@ -24,7 +22,7 @@ app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
-   app.MapOpenApi();
+   app.UseDeveloperExceptionPage();
 }
 
 
