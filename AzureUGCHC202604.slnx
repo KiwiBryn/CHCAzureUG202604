@@ -1,7 +1,4 @@
 <Solution>
-  <Folder Name="/Solution Items/">
-    <File Path="claude.md" />
-  </Folder>
   <Project Path="../DapperExtensions/DapperExtensions.csproj" />
   <Project Path="DIYCache/DIYCache.csproj" />
   <Project Path="FusionCache/FusionCache.csproj" />
