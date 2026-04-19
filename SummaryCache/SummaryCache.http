@@ -1,0 +1,6 @@
+@SummaryCache_HostAddress = http://localhost:5207
+
+GET {{SummaryCache_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
