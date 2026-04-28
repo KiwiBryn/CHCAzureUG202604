@@ -28,11 +28,11 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 
-app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache, CancellationToken cancellationToken) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async Task<Results<Ok<NeighborhoodDto>, NotFound>> (string name, IDapperContext dapperContext, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache, CancellationToken cancellationToken) =>
 {
    if (cache.TryGetValue(CacheKey(name), out var cacheItem) && cacheItem.ExpiresAt > DateTimeOffset.UtcNow)
    {
-      return Results.Ok(cacheItem.Value);
+      return TypedResults.Ok(cacheItem.Value);
    }
 
    using (var connection = dapperContext.ConnectionReadCreate())
@@ -40,14 +40,14 @@ app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext 
       var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(new CommandDefinition("SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood] WHERE name = @Name", parameters: new { name }, cancellationToken: cancellationToken));
       if (neighborhood is null)
       {
-         return Results.NotFound();
+         return TypedResults.NotFound();
       }
 
       var item = new CacheItem<NeighborhoodDto>(neighborhood, DateTimeOffset.UtcNow.Add(cacheEntryInvalidationTimeout));
 
       cache.AddOrUpdate(CacheKey(name), item, (_, _) => item);
 
-      return Results.Ok(neighborhood);
+      return TypedResults.Ok(neighborhood);
    }
 }).WithName("NeighborhoodLookup");
 
@@ -56,7 +56,7 @@ app.MapDelete("/Neighborhoods/{name}", (string name, ConcurrentDictionary<string
 {
    cache.TryRemove(CacheKey(name), out _);
 
-   return Results.NoContent();
+   return TypedResults.NoContent();
 }).WithName("NeighborhoodPurge");
 
 

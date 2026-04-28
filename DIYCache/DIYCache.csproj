@@ -8,10 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\DapperExtensions\DapperExtensions.csproj" />
   </ItemGroup>
 
@@ -19,6 +15,7 @@
     <Using Include="Dapper" />
     <Using Include="devMobile.Azure.DapperTransient" />
     <Using Include="devMobile.Dapper" />
+    <Using Include="Microsoft.AspNetCore.Http.HttpResults" />
     <Using Include="System.Collections.Concurrent" />
     <Using Include="System.Data" />
   </ItemGroup>
