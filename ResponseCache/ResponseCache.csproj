@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Dapper" />
     <Using Include="devMobile.Azure.DapperTransient" />
     <Using Include="devMobile.Dapper" />
     <Using Include="Microsoft.AspNetCore.Mvc" />

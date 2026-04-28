@@ -8,8 +8,6 @@ Console.WriteLine("Response Cache");
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
-
 builder.Services.AddResponseCaching();
 
 builder.Services.AddSingleton<IDapperContext, DapperContext>();
@@ -22,10 +20,10 @@ app.UseResponseCaching();
 
 if (app.Environment.IsDevelopment())
 {
-   app.MapOpenApi();
+   app.UseDeveloperExceptionPage();
 }
 
-app.MapGet(pattern: "/Neighborhoods/", async (HttpResponse response, IDapperContext dapperContext) =>
+app.MapGet(pattern: "/Neighborhoods/", async (HttpResponse response, IDapperContext dapperContext, CancellationToken cancellationToken) =>
 {
    response.GetTypedHeaders().CacheControl =
        new CacheControlHeaderValue
@@ -35,13 +33,13 @@ app.MapGet(pattern: "/Neighborhoods/", async (HttpResponse response, IDapperCont
        };
    using (var connection = dapperContext.ConnectionReadCreate())
    {
-      return Results.Ok(await connection.QueryWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", commandType: CommandType.Text));
+      return Results.Ok(await connection.QueryWithRetryAsync<NeighborhoodDto>(new CommandDefinition(commandText: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", cancellationToken)));
    }
 }).WithName("Neighborhoods");
 
 
 app.MapGet("/Neighborhoods/VaryByHeader/",
-    async (HttpResponse response, IDapperContext dapperContext) =>
+    async (HttpResponse response, IDapperContext dapperContext, CancellationToken cancellationToken) =>
     {
        response.GetTypedHeaders().CacheControl =
            new CacheControlHeaderValue
@@ -54,13 +52,13 @@ app.MapGet("/Neighborhoods/VaryByHeader/",
 
        using (var connection = dapperContext.ConnectionReadCreate())
        {
-          return Results.Ok(await connection.QueryWithRetryAsync<NeighborhoodDto>("SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", CommandType.Text));
+          return Results.Ok(await connection.QueryWithRetryAsync<NeighborhoodDto>(new CommandDefinition(commandText: "SELECT Id, Uid, Version, Url, Name FROM [Neighborhood]", cancellationToken)));
        }
     }).WithName("NeighborhoodsVaryByHeader");
 
 
 app.MapGet("/Neighborhoods/VaryByQuery/",
-    async (HttpContext httpContext, HttpResponse response, string name, IDapperContext dapperContext) =>
+    async (HttpContext httpContext, HttpResponse response, string name, IDapperContext dapperContext, CancellationToken cancellationToken) =>
     {
        var cachingFeature = httpContext.Features.Get<IResponseCachingFeature>();
        if (cachingFeature is not null)
@@ -75,7 +73,7 @@ app.MapGet("/Neighborhoods/VaryByQuery/",
        };
        using (var connection = dapperContext.ConnectionReadCreate())
        {
-          return Results.Ok(await connection.QueryWithRetryAsync<NeighborhoodDto>("SELECT Id, Uid, Version, Url, Name FROM [Neighborhood] WHERE Name=@name", param: new { name }, commandType: CommandType.Text));
+          return Results.Ok(await connection.QueryWithRetryAsync<NeighborhoodDto>(new CommandDefinition(commandText: "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood]", parameters: new { name }, cancellationToken: cancellationToken)));
        }
     }).WithName("NeighborhoodsVaryByQueryString");
 
@@ -89,5 +87,5 @@ internal record NeighborhoodDto
    public Guid Uid { get; init; } = Guid.Empty;
    public string Url { get; init; } = string.Empty;
    public string Name { get; init; } = string.Empty;
-
+   public float AreaInSquareKilometers { get; init; }
 }
