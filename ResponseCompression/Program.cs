@@ -3,6 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 //
 //  Beware - App Service containers do not apply platform gzip
+//
+//  Must ensure header "Accept-Encoding: gzip" on request
+//
 //#define COMPRESSION_LEVEL
 #define GZIP
 //#define BROTLI
