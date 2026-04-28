@@ -9,5 +9,6 @@
   <Project Path="OutputCache/OutputCache.csproj" />
   <Project Path="RedisCache/RedisCache.csproj" />
   <Project Path="ResponseCache/ResponseCache.csproj" />
+  <Project Path="ResponseCompression/ResponseCompression.csproj" />
   <Project Path="SummaryCache/SummaryCache.csproj" Id="7b702018-d623-4357-b4ae-7ea78d4a81fd" />
 </Solution>
