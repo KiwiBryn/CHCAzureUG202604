@@ -4,6 +4,12 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>77934a06-2863-4118-99ac-185fd328cc25</UserSecretsId>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.7" />
+  </ItemGroup>
+
     <UserSecretsId>b7b05011-3097-4fa4-9f1c-6fe8afb34842</UserSecretsId>
   </PropertyGroup>
 
