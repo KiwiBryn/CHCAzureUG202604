@@ -4,11 +4,11 @@
 //
 Console.WriteLine("DIY Cache");
 
-TimeSpan CacheEntryInvalidationTimeout = TimeSpan.FromMinutes(5);
-
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
+var cacheEntryInvalidationTimeout = builder.Configuration.GetValue<TimeSpan>("Cache:EntryInvalidationTimeout");
+
+static string CacheKey(string name) => name.ToLowerInvariant();
 
 builder.Services.AddSingleton<IDapperContext, DapperContext>();
 
@@ -22,30 +22,30 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-   app.MapOpenApi();
+   app.UseDeveloperExceptionPage();
 }
 
 app.UseHttpsRedirection();
 
 
-app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache) =>
+app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext dapperContext, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache, CancellationToken cancellationToken) =>
 {
-   if (cache.TryGetValue(name.ToLowerInvariant(), out var cacheItem) && cacheItem.ExpiresAt > DateTimeOffset.UtcNow)
+   if (cache.TryGetValue(CacheKey(name), out var cacheItem) && cacheItem.ExpiresAt > DateTimeOffset.UtcNow)
    {
       return Results.Ok(cacheItem.Value);
    }
 
    using (var connection = dapperContext.ConnectionReadCreate())
    {
-      var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(sql: "SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood] WHERE name = @Name", param: new { name }, commandType: CommandType.Text);
+      var neighborhood = await connection.QuerySingleOrDefaultWithRetryAsync<NeighborhoodDto>(new CommandDefinition("SELECT Id, Uid, Version, Url, Name, AreaInSquareKilometers FROM [Neighborhood] WHERE name = @Name", parameters: new { name }, cancellationToken: cancellationToken));
       if (neighborhood is null)
       {
          return Results.NotFound();
       }
 
-      var item = new CacheItem<NeighborhoodDto>(neighborhood, DateTimeOffset.UtcNow.Add(CacheEntryInvalidationTimeout));
+      var item = new CacheItem<NeighborhoodDto>(neighborhood, DateTimeOffset.UtcNow.Add(cacheEntryInvalidationTimeout));
 
-      cache.AddOrUpdate(name.ToLowerInvariant(), item, (_, _) => item);
+      cache.AddOrUpdate(CacheKey(name), item, (_, _) => item);
 
       return Results.Ok(neighborhood);
    }
@@ -54,7 +54,7 @@ app.MapGet(pattern: "/Neighborhoods/{name}", async (string name, IDapperContext 
 
 app.MapDelete("/Neighborhoods/{name}", (string name, ConcurrentDictionary<string, CacheItem<NeighborhoodDto>> cache) =>
 {
-   cache.TryRemove(name.ToLowerInvariant(), out _);
+   cache.TryRemove(CacheKey(name), out _);
 
    return Results.NoContent();
 }).WithName("NeighborhoodPurge");
