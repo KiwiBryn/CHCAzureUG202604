@@ -1,5 +1,6 @@
 <Solution>
-  <Project Path="../DapperExtensions/DapperExtensions.csproj" />
+  <Project Path="../DapperExtensions/Src/DapperContext/DapperContext.csproj" />
+  <Project Path="../DapperExtensions/Src/DapperTransient/DapperTransient.csproj" />
   <Project Path="DIYCache/DIYCache.csproj" />
   <Project Path="FusionCache/FusionCache.csproj" />
   <Project Path="HTTPHead/HTTPHead.csproj" Id="f33efca4-2675-4964-9add-aa21de36bd8c" />
